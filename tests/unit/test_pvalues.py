@@ -423,3 +423,9 @@ class TestPValues(object):
         assert constant[("Grouped by group", "Test")] == "Not tested"
         varies = t1.tableone.loc[("varies, median [Q1,Q3]", "")]
         assert varies[("Grouped by group", "Test")] == "Kruskal-Wallis"
+
+    def test_kruskal_on_identical_values_in_one_group_still_raises(self):
+        df = pd.DataFrame({"constant": [5.0] * 4, "group": ["a"] * 4})
+
+        with pytest.raises(ValueError, match="at least two groups"):
+            TableOne(df, columns=["constant"], groupby="group", nonnormal=["constant"], pval=True)
