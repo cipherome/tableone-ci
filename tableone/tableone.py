@@ -1310,6 +1310,12 @@ class TableOne:
             ptest = "One-way ANOVA"
             test_stat, pval = stats.f_oneway(*grouped_data.values())
         elif is_continuous and not is_normal:
+            # scipy's kruskal raises on all-identical values; the test is
+            # undefined there, which must not fail the whole table
+            # with one group, scipy's "Need at least two groups" error still applies
+            if len(grouped_data) >= 2 and len(np.unique(np.concatenate(list(grouped_data.values())))) < 2:
+                warnings.warn(f"No P-Value was computed for {v} because all of its values are identical.")
+                return pval, ptest
             # non-normally distributed
             ptest = "Kruskal-Wallis"
             test_stat, pval = stats.kruskal(*grouped_data.values())

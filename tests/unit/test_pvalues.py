@@ -398,3 +398,34 @@ class TestPValues(object):
 
         with pytest.raises(InputError):
             TableOne(df, columns=["value"], categorical=[], groupby="group", pval=True)
+
+    def test_kruskal_on_identical_values_is_not_tested(self):
+        df = pd.DataFrame(
+            {
+                "constant": [5.0] * 20,
+                "varies": list(range(20)),
+                "group": ["a"] * 10 + ["b"] * 10,
+            }
+        )
+
+        with pytest.warns(UserWarning, match="identical"):
+            t1 = TableOne(
+                df,
+                columns=["constant", "varies"],
+                groupby="group",
+                nonnormal=["constant", "varies"],
+                pval=True,
+                htest_name=True,
+            )
+
+        constant = t1.tableone.loc[("constant, median [Q1,Q3]", "")]
+        assert constant[("Grouped by group", "P-Value")] == ""
+        assert constant[("Grouped by group", "Test")] == "Not tested"
+        varies = t1.tableone.loc[("varies, median [Q1,Q3]", "")]
+        assert varies[("Grouped by group", "Test")] == "Kruskal-Wallis"
+
+    def test_kruskal_on_identical_values_in_one_group_still_raises(self):
+        df = pd.DataFrame({"constant": [5.0] * 4, "group": ["a"] * 4})
+
+        with pytest.raises(ValueError, match="at least two groups"):
+            TableOne(df, columns=["constant"], groupby="group", nonnormal=["constant"], pval=True)
